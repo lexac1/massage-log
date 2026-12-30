@@ -103,7 +103,7 @@ function draw() {
   $('num').textContent = num(rows.length);
   $('fill').style.strokeDasharray = Math.min(n, GOAL) + ' 1000'; $('fill').style.opacity = n ? 1 : 0;
   $('gauge').setAttribute('aria-valuenow', Math.min(n, GOAL));
-  $('recent').textContent = total(rows.filter(x => x.d.startsWith(today().slice(0, 7)))) + ' this month';
+  $('recent').textContent = num(hrs(rows.filter(x => x.d.startsWith(today().slice(0, 7))))) + ' h';
   const months = {};
   for (let i = rows.length - 1; i >= 0; i--) { const x = rows[i]; ((months[x.d.slice(0, 7)] ??= {})[x.d] ??= []).unshift(x); }
   // Every value put in markup below passed valid(), so ids, dates and lengths are safe.
@@ -135,8 +135,13 @@ const go = step => { // move the calendar by whole months and choose a day worth
 };
 const show = v => { view = v; for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.v === v); $('cal').hidden = v !== 'cal'; $('all').hidden = v !== 'all'; };
 const route = () => document.body.classList.toggle('past', location.hash === '#history');
-const say = (t, undo) => { $('note').textContent = t; $('undo').hidden = !undo; };
-const reset = () => { picked = false; $('when').value = $('when').max = today(); };
+let quiet; // the card's heading doubles as its message line, then goes back to the heading
+const say = (t, undo) => {
+  $('note').textContent = t; $('undo').hidden = !undo;
+  clearTimeout(quiet); quiet = setTimeout(() => { $('note').textContent = 'Add a massage'; $('undo').hidden = true; }, 12000);
+};
+const face = () => { const d = $('when').value || today(); $('face').textContent = (d === today() ? 'Today, ' : '') + long(d); };
+const reset = () => { picked = false; $('when').value = $('when').max = today(); face(); };
 
 // ---------- controls ----------
 const add = (m, on) => {
@@ -147,7 +152,8 @@ const add = (m, on) => {
   say(kept || key ? `Added ${m} min, ${long(d)}` : 'This browser is blocking storage, so this entry won\'t last.', true); reset();
 };
 const pick = m => { len = m; $('e60').setAttribute('aria-pressed', m === 60); $('e90').setAttribute('aria-pressed', m === 90); };
-$('when').oninput = () => picked = true;
+$('when').oninput = () => { picked = true; face(); };
+$('when').onclick = () => { try { $('when').showPicker(); } catch {} }; // computers only open it from the small icon otherwise
 $('b60').onclick = () => add(60); $('b90').onclick = () => add(90);
 $('undo').onclick = () => { const id = last; last = null; change({ id }); say('Removed.'); };
 $('open').onclick = () => { day = today(); month = day.slice(0, 7); draw(); location.hash = 'history'; };
