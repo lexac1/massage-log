@@ -30,7 +30,7 @@ label{display:block;font-size:15px;color:var(--soft);margin:18px 0 6px}
 #gauge{flex:1;min-height:0;width:100%;max-height:300px;margin:auto;fill:none;stroke-width:20;stroke-linecap:round}
 #gauge text{fill:var(--soft);font-size:15px;text-anchor:middle}#gauge #count{fill:var(--ink);font-size:62px;font-weight:500;letter-spacing:-.03em}
 #track{stroke:var(--tint)}#fill{stroke:var(--acc);transition:stroke-dasharray .4s}#ticks{stroke:var(--soft);stroke-width:1.5}
-dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 0}dt{color:var(--soft);font-size:14px}dd{margin:0;font-size:20px;font-weight:500}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 0}dt{color:var(--soft);font-size:14px}dd{margin:0;font-size:20px;font-weight:500}
 #log .top input{width:170px}
 #log .pair{margin-top:14px}#log .pair button{min-height:64px;font-size:19px}
 #msg{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin:8px 0 -10px;font-size:15px}

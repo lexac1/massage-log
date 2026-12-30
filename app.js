@@ -97,20 +97,10 @@ function status() {
     : problem || 'Everything is saved online, with a full copy on this device.';
   $('setup').hidden = !!key; $('linked').hidden = !key; $('now').disabled = syncing;
 }
-function eta() {
-  const go = GOAL - hrs(rows); if (go <= 0) return 'Done';
-  if (!rows.length) return '–';
-  const age = Math.round((new Date(today() + 'T12:00') - new Date(rows[0].d + 'T12:00')) / 864e5) + 1;
-  if (age < 7) return '–';
-  const span = Math.min(28, age), from = new Date(); from.setDate(from.getDate() - span);
-  const pace = hrs(rows.filter(x => x.d > iso(from))); if (!pace) return '–';
-  const end = new Date(); end.setDate(end.getDate() + Math.ceil(go / pace * span));
-  return end.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-}
 function draw() {
   const n = hrs(rows);
   $('count').textContent = num(n); $('left').textContent = num(Math.max(0, GOAL - n)) + ' h';
-  $('num').textContent = num(rows.length); $('eta').textContent = eta();
+  $('num').textContent = num(rows.length);
   $('fill').style.strokeDasharray = Math.min(n, GOAL) + ' 1000'; $('fill').style.opacity = n ? 1 : 0;
   $('gauge').setAttribute('aria-valuenow', Math.min(n, GOAL));
   $('recent').textContent = total(rows.filter(x => x.d.startsWith(today().slice(0, 7)))) + ' this month';
