@@ -26,7 +26,8 @@ const apply = (rows, ops) => {
 
 let base = load('base', []).filter(valid), key = load('key', '');
 let pending = load('pending', []).filter(o => o && /^[\w-]{1,64}$/.test(o.id) && (!o.row || valid(o.row)));
-let rows = apply(base, pending), picked = false, shown = 3, last = null, edit = null, len = 60;
+let rows = apply(base, pending), picked = false, last = null, edit = null, len = 60;
+let day = today(), month = day.slice(0, 7), view = 'cal'; // what the history screen is showing
 let syncing = false, again = false, problem = '', timer;
 
 // ---------- saving ----------
@@ -112,22 +113,44 @@ function draw() {
   $('num').textContent = num(rows.length); $('eta').textContent = eta();
   $('fill').style.strokeDasharray = Math.min(n, GOAL) + ' 1000'; $('fill').style.opacity = n ? 1 : 0;
   $('gauge').setAttribute('aria-valuenow', Math.min(n, GOAL));
+  $('recent').textContent = total(rows.filter(x => x.d.startsWith(today().slice(0, 7)))) + ' this month';
   const months = {};
   for (let i = rows.length - 1; i >= 0; i--) { const x = rows[i]; ((months[x.d.slice(0, 7)] ??= {})[x.d] ??= []).unshift(x); }
-  const all = Object.entries(months);
-  $('hint').textContent = rows.length ? 'Tap one to change or delete it.' : 'Your massages will show here by date.';
-  // Every value below passed valid(), so ids, dates and lengths are safe in markup.
-  $('list').innerHTML = all.slice(0, shown).map(([k, days]) => `<h3>${fmt(k + '-01', { month: 'long', year: 'numeric' })}<span>${num(hrs(Object.values(days).flat()))} hours</span></h3>` +
-    Object.entries(days).map(([d, xs]) => `<div class="day"><span>${long(d)}</span><div>${xs.map(x => `<button data-id="${x.id}" class="${x.id === last ? 'n' : ''}" aria-label="Edit ${x.m} minutes, ${long(d)}">${x.m}</button>`).join('')}</div></div>`).join('')).join('');
-  $('more').hidden = all.length <= shown;
+  // Every value put in markup below passed valid(), so ids, dates and lengths are safe.
+  $('all').innerHTML = Object.entries(months).map(([k, days]) => `<section><h3>${monthName(k)}<span>${total(Object.values(days).flat())}</span></h3>` +
+    Object.entries(days).map(([d, xs]) => `<div class="row"><span>${long(d)}</span>${chips(xs)}</div>`).join('') + '</section>').join('') || '<p class="soft">Your massages will show here by date.</p>';
+  calendar(months[month] ?? {});
   status();
 }
+const total = list => { const n = hrs(list); return num(n) + (n === 1 ? ' hour' : ' hours'); };
+const monthName = k => fmt(k + '-01', { month: 'long', year: 'numeric' });
+const chips = xs => `<div class="chips">${xs.map(x => `<button data-id="${x.id}" class="${x.id === last ? 'n' : ''}" aria-label="Edit ${x.m} minutes, ${long(x.d)}">${x.m}</button>`).join('')}</div>`;
+
+// One month as a grid, with the chosen day's entries and add buttons under it.
+function calendar(days) {
+  const now = today(), [y, m] = month.split('-').map(Number), list = Object.values(days).flat();
+  $('mname').textContent = monthName(month); $('mtotal').textContent = `${total(list)}, ${list.length} massage${list.length === 1 ? '' : 's'}`;
+  $('next').disabled = month >= now.slice(0, 7);
+  $('grid').innerHTML = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => `<span>${d}</span>`).join('') + '<i></i>'.repeat(new Date(y, m - 1, 1).getDay()) +
+    Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => {
+      const d = `${month}-${String(i + 1).padStart(2, '0')}`, xs = days[d];
+      return `<button data-d="${d}" class="${xs ? 'has' : ''}${d === now ? ' today' : ''}" aria-pressed="${d === day}" aria-label="${long(d)}${xs ? ', ' + total(xs) : ''}"${d > now ? ' disabled' : ''}>${i + 1}<small>${xs ? num(hrs(xs)) + 'h' : ''}</small></button>`;
+    }).join('');
+  const xs = days[day] ?? [];
+  $('day').innerHTML = `<div class="top"><h3>${long(day)}</h3><span class="soft">${xs.length ? total(xs) : 'Nothing logged'}</span></div>${xs.length ? chips(xs) : ''}<div class="pair"><button data-add="60">Add 60 min</button><button data-add="90">Add 90 min</button></div>`;
+}
+const go = step => { // move the calendar by whole months and choose a day worth showing
+  const [y, m] = month.split('-').map(Number); month = iso(new Date(y, m - 1 + step, 1)).slice(0, 7);
+  day = month === today().slice(0, 7) ? today() : rows.filter(x => x.d.startsWith(month)).at(-1)?.d ?? month + '-01'; draw();
+};
+const show = v => { view = v; for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.v === v); $('cal').hidden = v !== 'cal'; $('all').hidden = v !== 'all'; };
+const route = () => document.body.classList.toggle('past', location.hash === '#history');
 const say = (t, undo) => { $('note').textContent = t; $('undo').hidden = !undo; };
 const reset = () => { picked = false; $('when').value = $('when').max = today(); };
 
 // ---------- controls ----------
-const add = m => {
-  const d = picked && $('when').value ? $('when').value : today();
+const add = (m, on) => {
+  const d = on ?? (picked && $('when').value ? $('when').value : today());
   if (d > today()) return say('Pick today or an earlier date.');
   last = crypto.randomUUID();
   const kept = change({ id: last, row: { id: last, d, m } });
@@ -137,8 +160,14 @@ const pick = m => { len = m; $('e60').setAttribute('aria-pressed', m === 60); $(
 $('when').oninput = () => picked = true;
 $('b60').onclick = () => add(60); $('b90').onclick = () => add(90);
 $('undo').onclick = () => { const id = last; last = null; change({ id }); say('Removed.'); };
-$('more').onclick = () => { shown += 6; draw(); };
-$('list').onclick = e => {
+$('open').onclick = () => { day = today(); month = day.slice(0, 7); draw(); location.hash = 'history'; };
+$('back').onclick = () => { location.hash = ''; };
+addEventListener('hashchange', route);
+$('tabs').onclick = e => { if (e.target.dataset.v) show(e.target.dataset.v); };
+$('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
+$('grid').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { day = b.dataset.d; draw(); } };
+$('history').onclick = e => {
+  const m = e.target.dataset.add; if (m) return add(+m, day);
   const b = e.target.closest('[data-id]'); if (!b) return;
   edit = rows.find(x => x.id === b.dataset.id); $('ed').max = today(); $('ed').value = edit.d; pick(edit.m); $('dlg').showModal();
 };
@@ -203,5 +232,5 @@ async function update() {
 setInterval(() => { if (!document.hidden) update(); }, 3600000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!picked) reset(); sync().then(update); });
 addEventListener('online', () => sync());
-reset(); themes(); draw(); sync();
+reset(); themes(); show(view); route(); draw(); sync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

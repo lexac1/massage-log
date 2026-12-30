@@ -13,22 +13,28 @@
 <link rel="stylesheet" href="style.css">
 <script src="theme.js"></script>
 </head><body>
-<main>
-<div class="left">
-<section class="card"><div class="top"><h1>Massage log</h1><button class="text" id="status" aria-live="polite"></button></div>
+<main id="home">
+<section class="card" id="dial"><div class="top"><h1>Massage log</h1><button class="text" id="status" aria-live="polite"></button></div>
 <svg id="gauge" viewBox="0 0 300 186" role="meter" aria-label="Hours toward 500" aria-valuemin="0" aria-valuemax="500"><path id="track" d="M24 150a126 126 0 0 1 252 0"/><path id="fill" pathLength="500" d="M24 150a126 126 0 0 1 252 0"/><path id="ticks"/><text id="count" x="150" y="128"></text><text x="150" y="154">of 500 hours</text><text x="24" y="182">0</text><text x="276" y="182">500</text></svg>
 <dl><div><dt>To go</dt><dd id="left"></dd></div><div><dt>Massages</dt><dd id="num"></dd></div><div><dt>500 around</dt><dd id="eta"></dd></div></dl></section>
-<section class="card" id="log"><h2>Add a massage</h2>
-<label for="when">Date</label><input type="date" id="when">
-<div class="pair"><button id="b60">60 min</button><button id="b90">90 min</button></div>
+<section class="card" id="log"><div class="top"><h2>Add a massage</h2><input type="date" id="when" aria-label="Date"></div>
+<div class="pair"><button class="main" id="b60">60 min</button><button class="main" id="b90">90 min</button></div>
 <div id="msg" aria-live="polite"><span class="soft" id="note">Tap a length to save it.</span><button class="text" id="undo" hidden>Undo</button></div></section>
-</div>
-<section class="card"><h2>History</h2><p class="soft" id="hint"></p><div id="list"></div><button id="more">Show earlier months</button></section>
+<button id="open">History<span id="recent"></span></button>
 </main>
+<section id="history" aria-labelledby="ht">
+<div class="bar"><button class="text" id="back">Back</button><h2 id="ht">History</h2></div>
+<div class="tabs" id="tabs"><button data-v="cal">Calendar</button><button data-v="all">All</button></div>
+<div class="scroll" id="cal">
+<div class="month"><button id="prev" aria-label="Previous month">‹</button><div><b id="mname"></b><span class="soft" id="mtotal"></span></div><button id="next" aria-label="Next month">›</button></div>
+<div class="grid" id="grid"></div>
+<section class="card" id="day"></section></div>
+<div class="scroll" id="all"></div>
+</section>
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Edit massage</h2>
 <label for="ed">Date</label><input type="date" id="ed">
 <div class="pair"><button id="e60">60 min</button><button id="e90">90 min</button></div>
-<div class="pair"><button id="del">Delete</button><button id="save">Save</button></div>
+<div class="pair"><button id="del">Delete</button><button class="main" id="save">Save</button></div>
 <button class="text wide" id="cancel">Cancel</button></dialog>
 <dialog id="set" aria-labelledby="st"><h2 id="st">Sync</h2>
 <p class="soft" id="state"></p>
