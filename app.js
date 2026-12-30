@@ -184,7 +184,24 @@ $('ticks').setAttribute('d', Array.from({ length: 11 }, (_, i) => {
   const a = Math.PI * (1 - i / 10), p = r => (150 + r * Math.cos(a)).toFixed(1) + ' ' + (150 - r * Math.sin(a)).toFixed(1);
   return `M${p(108)}L${p(i % 5 ? 103 : 98)}`;
 }).join(''));
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!picked) reset(); sync(); });
+// ---------- updates ----------
+// A home-screen app is often resumed from memory without reloading. GitHub Pages stamps every file
+// with the deploy time, so a newer stamp than the one this page loaded with means a new version.
+const loaded = Date.parse(document.lastModified);
+async function update() {
+  if (document.querySelector('dialog[open]') || picked || syncing) return; // never interrupt; the next check gets it
+  try {
+    const r = await fetch('./?check=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+    const newest = Date.parse(r.headers.get('last-modified'));
+    if (!r.ok || !(newest > loaded)) return;
+    // If the reload still brings the old copy, wait five minutes before trying again.
+    if (Date.now() - load('reloaded', 0) < 300000 || !store('reloaded', Date.now())) return;
+    if (document.querySelector('dialog[open]') || picked || syncing) return;
+    location.reload();
+  } catch {} // offline: keep the version we have
+}
+setInterval(() => { if (!document.hidden) update(); }, 3600000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!picked) reset(); sync().then(update); });
 addEventListener('online', () => sync());
 reset(); themes(); draw(); sync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
